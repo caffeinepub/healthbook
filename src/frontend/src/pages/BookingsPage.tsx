@@ -17,13 +17,14 @@ import {
   Building2,
   CalendarDays,
   Clock,
+  IndianRupee,
   Loader2,
-  Package,
+  MessageSquare,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { SAMPLE_HOSPITALS, SAMPLE_PACKAGES } from "../data/sampleData";
+import { SAMPLE_HOSPITALS } from "../data/sampleData";
 import { useInternetIdentity } from "../hooks/useInternetIdentity";
 import { useCancelBooking, useGetMyBookings } from "../hooks/useQueries";
 
@@ -85,11 +86,6 @@ export function BookingsPage() {
     return sample?.name ?? `Hospital #${hospitalId.toString()}`;
   };
 
-  const getPackageName = (packageId: bigint) => {
-    const sample = SAMPLE_PACKAGES.find((p) => p.id === packageId);
-    return sample?.name ?? `Package #${packageId.toString()}`;
-  };
-
   // Require login
   if (!isAuthenticated) {
     return (
@@ -130,7 +126,7 @@ export function BookingsPage() {
 
       {/* Bookings List */}
       {isLoading ? (
-        <div className="space-y-4">
+        <div className="space-y-4" data-ocid="bookings.loading_state">
           {Array.from({ length: 3 }).map((_, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: stable skeleton placeholders
             <Skeleton key={i} className="h-32 rounded-xl" />
@@ -142,18 +138,19 @@ export function BookingsPage() {
           data-ocid="bookings.empty_state"
         >
           <div className="w-16 h-16 rounded-2xl bg-secondary flex items-center justify-center mb-4">
-            <Package className="h-8 w-8 text-muted-foreground" />
+            <Building2 className="h-8 w-8 text-muted-foreground" />
           </div>
           <h3 className="font-display font-semibold text-lg text-foreground mb-2">
             No Bookings Yet
           </h3>
           <p className="text-muted-foreground text-sm max-w-xs mb-6">
-            You haven't booked any health checkup appointments. Find a hospital
-            and get started!
+            You haven't booked any OP appointments. Find a hospital and get
+            started!
           </p>
           <Button
             onClick={() => void navigate({ to: "/hospitals" })}
             className="gradient-card-teal text-white border-0 hover:opacity-90 font-medium"
+            data-ocid="bookings.primary_button"
           >
             Find Hospitals
           </Button>
@@ -189,7 +186,7 @@ export function BookingsPage() {
                   <div className="flex-1 p-5">
                     <div className="flex items-start justify-between gap-3 flex-wrap">
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap mb-1">
+                        <div className="flex items-center gap-2 flex-wrap mb-2">
                           <h3 className="font-display font-semibold text-base text-foreground truncate">
                             {getHospitalName(booking.hospitalId)}
                           </h3>
@@ -200,11 +197,16 @@ export function BookingsPage() {
                           </Badge>
                         </div>
 
-                        <p className="text-sm text-muted-foreground truncate">
-                          {getPackageName(booking.packageId)}
-                        </p>
+                        {/* OP Fee */}
+                        <div className="flex items-center gap-1.5 text-sm font-semibold text-primary mb-3">
+                          <IndianRupee className="h-3.5 w-3.5 shrink-0" />
+                          <span>
+                            OP Fee: ₹
+                            {Number(booking.opFee).toLocaleString("en-IN")}
+                          </span>
+                        </div>
 
-                        <div className="flex flex-wrap gap-4 mt-3">
+                        <div className="flex flex-wrap gap-4">
                           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                             <CalendarDays className="h-3.5 w-3.5 shrink-0 text-primary" />
                             <span>{booking.date}</span>
@@ -220,6 +222,15 @@ export function BookingsPage() {
                             </span>
                           </div>
                         </div>
+
+                        {booking.reasonForVisit && (
+                          <div className="flex items-start gap-1.5 mt-2 text-xs text-muted-foreground">
+                            <MessageSquare className="h-3.5 w-3.5 shrink-0 text-muted-foreground mt-0.5" />
+                            <span className="line-clamp-2">
+                              {booking.reasonForVisit}
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       {/* Cancel button */}
@@ -228,7 +239,7 @@ export function BookingsPage() {
                           variant="outline"
                           size="sm"
                           onClick={() => handleCancelClick(booking.id)}
-                          data-ocid={`bookings.cancel_button.${i + 1}`}
+                          data-ocid={`bookings.delete_button.${i + 1}`}
                           className="border-destructive text-destructive hover:bg-destructive hover:text-white transition-colors shrink-0"
                         >
                           Cancel
@@ -245,7 +256,7 @@ export function BookingsPage() {
 
       {/* Cancel Confirmation Dialog */}
       <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent data-ocid="bookings.dialog">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-display">
               Cancel Appointment?

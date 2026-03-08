@@ -10,6 +10,9 @@ export type Option<T> = Some<T> | None;
 export interface Booking {
     id: bigint;
     status: string;
+    reasonForVisit: string;
+    patientAddress: string;
+    opFee: bigint;
     userId: Principal;
     date: string;
     createdAt: bigint;
@@ -17,28 +20,21 @@ export interface Booking {
     hospitalId: bigint;
     patientName: string;
     timeSlot: string;
-    packageId: bigint;
-}
-export interface HealthPackage {
-    id: bigint;
-    name: string;
-    description: string;
-    durationMinutes: bigint;
-    category: string;
-    price: bigint;
 }
 export interface UserProfile {
     name: string;
 }
 export interface Hospital {
     id: bigint;
-    packages: Array<bigint>;
+    opFee: bigint;
     city: string;
     name: string;
+    district: string;
     state: string;
     address: string;
     specialties: Array<string>;
     rating: number;
+    hospitalType: string;
     phone: string;
 }
 export enum UserRole {
@@ -49,16 +45,21 @@ export enum UserRole {
 export interface backendInterface {
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
     cancelBooking(bookingId: bigint): Promise<void>;
-    createBooking(hospitalId: bigint, packageId: bigint, date: string, timeSlot: string, patientName: string, patientPhone: string): Promise<bigint>;
+    createBooking(hospitalId: bigint, date: string, timeSlot: string, patientName: string, patientPhone: string, patientAddress: string, reasonForVisit: string): Promise<bigint>;
+    getAllBookings(): Promise<Array<Booking>>;
     getAvailableTimeSlots(hospitalId: bigint, date: string): Promise<Array<string>>;
     getCallerUserProfile(): Promise<UserProfile | null>;
     getCallerUserRole(): Promise<UserRole>;
-    getHealthPackages(): Promise<Array<HealthPackage>>;
     getHospital(id: bigint): Promise<Hospital>;
+    getHospitalBookings(username: string, password: string, hospitalId: bigint): Promise<Array<Booking>>;
     getMyBookings(): Promise<Array<Booking>>;
     getUserProfile(user: Principal): Promise<UserProfile | null>;
+    hospitalAdminLogin(username: string, password: string): Promise<bigint | null>;
     initApp(): Promise<void>;
     isCallerAdmin(): Promise<boolean>;
-    listHospitals(page: bigint, pageSize: bigint, city: string | null, state: string | null): Promise<Array<Hospital>>;
+    listHospitals(page: bigint, pageSize: bigint, city: string | null, state: string | null, district: string | null, hospitalType: string | null): Promise<Array<Hospital>>;
+    registerHospitalAdmin(username: string, password: string, hospitalName: string, city: string, state: string, district: string, address: string, phone: string, opFee: bigint, hospitalType: string, email: string): Promise<bigint>;
     saveCallerUserProfile(profile: UserProfile): Promise<void>;
+    updateHospital(id: bigint, name: string, address: string, phone: string, opFee: bigint): Promise<void>;
+    updateHospitalByAdmin(username: string, password: string, hospitalId: bigint, name: string, address: string, phone: string, opFee: bigint): Promise<void>;
 }

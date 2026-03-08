@@ -13,6 +13,9 @@ import type { Principal } from '@icp-sdk/core/principal';
 export interface Booking {
   'id' : bigint,
   'status' : string,
+  'reasonForVisit' : string,
+  'patientAddress' : string,
+  'opFee' : bigint,
   'userId' : Principal,
   'date' : string,
   'createdAt' : bigint,
@@ -20,25 +23,18 @@ export interface Booking {
   'hospitalId' : bigint,
   'patientName' : string,
   'timeSlot' : string,
-  'packageId' : bigint,
-}
-export interface HealthPackage {
-  'id' : bigint,
-  'name' : string,
-  'description' : string,
-  'durationMinutes' : bigint,
-  'category' : string,
-  'price' : bigint,
 }
 export interface Hospital {
   'id' : bigint,
-  'packages' : Array<bigint>,
+  'opFee' : bigint,
   'city' : string,
   'name' : string,
+  'district' : string,
   'state' : string,
   'address' : string,
   'specialties' : Array<string>,
   'rating' : number,
+  'hospitalType' : string,
   'phone' : string,
 }
 export interface UserProfile { 'name' : string }
@@ -50,23 +46,56 @@ export interface _SERVICE {
   'assignCallerUserRole' : ActorMethod<[Principal, UserRole], undefined>,
   'cancelBooking' : ActorMethod<[bigint], undefined>,
   'createBooking' : ActorMethod<
-    [bigint, bigint, string, string, string, string],
+    [bigint, string, string, string, string, string, string],
     bigint
   >,
+  'getAllBookings' : ActorMethod<[], Array<Booking>>,
   'getAvailableTimeSlots' : ActorMethod<[bigint, string], Array<string>>,
   'getCallerUserProfile' : ActorMethod<[], [] | [UserProfile]>,
   'getCallerUserRole' : ActorMethod<[], UserRole>,
-  'getHealthPackages' : ActorMethod<[], Array<HealthPackage>>,
   'getHospital' : ActorMethod<[bigint], Hospital>,
+  'getHospitalBookings' : ActorMethod<[string, string, bigint], Array<Booking>>,
   'getMyBookings' : ActorMethod<[], Array<Booking>>,
   'getUserProfile' : ActorMethod<[Principal], [] | [UserProfile]>,
+  'hospitalAdminLogin' : ActorMethod<[string, string], [] | [bigint]>,
   'initApp' : ActorMethod<[], undefined>,
   'isCallerAdmin' : ActorMethod<[], boolean>,
   'listHospitals' : ActorMethod<
-    [bigint, bigint, [] | [string], [] | [string]],
+    [
+      bigint,
+      bigint,
+      [] | [string],
+      [] | [string],
+      [] | [string],
+      [] | [string],
+    ],
     Array<Hospital>
   >,
+  'registerHospitalAdmin' : ActorMethod<
+    [
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      bigint,
+      string,
+      string,
+    ],
+    bigint
+  >,
   'saveCallerUserProfile' : ActorMethod<[UserProfile], undefined>,
+  'updateHospital' : ActorMethod<
+    [bigint, string, string, string, bigint],
+    undefined
+  >,
+  'updateHospitalByAdmin' : ActorMethod<
+    [string, string, bigint, string, string, string, bigint],
+    undefined
+  >,
 }
 export declare const idlService: IDL.ServiceClass;
 export declare const idlInitArgs: IDL.Type[];

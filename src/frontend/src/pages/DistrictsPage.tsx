@@ -415,10 +415,10 @@ export function DistrictsPage() {
   const isExpanded = (state: string) =>
     expandedStates.has(state) || autoExpand.has(state);
 
-  const handleDistrictClick = (district: string) => {
+  const handleDistrictClick = (state: string, district: string) => {
     void navigate({
-      to: "/districts/$district",
-      params: { district },
+      to: "/districts/$state/$district",
+      params: { state, district },
     });
   };
 
@@ -561,7 +561,9 @@ export function DistrictsPage() {
                             <button
                               key={district}
                               type="button"
-                              onClick={() => handleDistrictClick(district)}
+                              onClick={() =>
+                                handleDistrictClick(state, district)
+                              }
                               data-ocid={`districts.district_link.${stateIdx * 100 + dIdx + 1}`}
                               className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-border bg-background hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all duration-150"
                             >

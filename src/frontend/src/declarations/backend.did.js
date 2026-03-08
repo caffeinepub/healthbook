@@ -13,29 +13,12 @@ export const UserRole = IDL.Variant({
   'user' : IDL.Null,
   'guest' : IDL.Null,
 });
-export const UserProfile = IDL.Record({ 'name' : IDL.Text });
-export const HealthPackage = IDL.Record({
-  'id' : IDL.Nat,
-  'name' : IDL.Text,
-  'description' : IDL.Text,
-  'durationMinutes' : IDL.Nat,
-  'category' : IDL.Text,
-  'price' : IDL.Nat,
-});
-export const Hospital = IDL.Record({
-  'id' : IDL.Nat,
-  'packages' : IDL.Vec(IDL.Nat),
-  'city' : IDL.Text,
-  'name' : IDL.Text,
-  'state' : IDL.Text,
-  'address' : IDL.Text,
-  'specialties' : IDL.Vec(IDL.Text),
-  'rating' : IDL.Float64,
-  'phone' : IDL.Text,
-});
 export const Booking = IDL.Record({
   'id' : IDL.Nat,
   'status' : IDL.Text,
+  'reasonForVisit' : IDL.Text,
+  'patientAddress' : IDL.Text,
+  'opFee' : IDL.Nat,
   'userId' : IDL.Principal,
   'date' : IDL.Text,
   'createdAt' : IDL.Int,
@@ -43,7 +26,20 @@ export const Booking = IDL.Record({
   'hospitalId' : IDL.Nat,
   'patientName' : IDL.Text,
   'timeSlot' : IDL.Text,
-  'packageId' : IDL.Nat,
+});
+export const UserProfile = IDL.Record({ 'name' : IDL.Text });
+export const Hospital = IDL.Record({
+  'id' : IDL.Nat,
+  'opFee' : IDL.Nat,
+  'city' : IDL.Text,
+  'name' : IDL.Text,
+  'district' : IDL.Text,
+  'state' : IDL.Text,
+  'address' : IDL.Text,
+  'specialties' : IDL.Vec(IDL.Text),
+  'rating' : IDL.Float64,
+  'hospitalType' : IDL.Text,
+  'phone' : IDL.Text,
 });
 
 export const idlService = IDL.Service({
@@ -51,10 +47,11 @@ export const idlService = IDL.Service({
   'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
   'cancelBooking' : IDL.Func([IDL.Nat], [], []),
   'createBooking' : IDL.Func(
-      [IDL.Nat, IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+      [IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
       [IDL.Nat],
       [],
     ),
+  'getAllBookings' : IDL.Func([], [IDL.Vec(Booking)], ['query']),
   'getAvailableTimeSlots' : IDL.Func(
       [IDL.Nat, IDL.Text],
       [IDL.Vec(IDL.Text)],
@@ -62,22 +59,65 @@ export const idlService = IDL.Service({
     ),
   'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfile)], ['query']),
   'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
-  'getHealthPackages' : IDL.Func([], [IDL.Vec(HealthPackage)], ['query']),
   'getHospital' : IDL.Func([IDL.Nat], [Hospital], ['query']),
+  'getHospitalBookings' : IDL.Func(
+      [IDL.Text, IDL.Text, IDL.Nat],
+      [IDL.Vec(Booking)],
+      ['query'],
+    ),
   'getMyBookings' : IDL.Func([], [IDL.Vec(Booking)], ['query']),
   'getUserProfile' : IDL.Func(
       [IDL.Principal],
       [IDL.Opt(UserProfile)],
       ['query'],
     ),
+  'hospitalAdminLogin' : IDL.Func(
+      [IDL.Text, IDL.Text],
+      [IDL.Opt(IDL.Nat)],
+      ['query'],
+    ),
   'initApp' : IDL.Func([], [], []),
   'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
   'listHospitals' : IDL.Func(
-      [IDL.Nat, IDL.Nat, IDL.Opt(IDL.Text), IDL.Opt(IDL.Text)],
+      [
+        IDL.Nat,
+        IDL.Nat,
+        IDL.Opt(IDL.Text),
+        IDL.Opt(IDL.Text),
+        IDL.Opt(IDL.Text),
+        IDL.Opt(IDL.Text),
+      ],
       [IDL.Vec(Hospital)],
       ['query'],
     ),
+  'registerHospitalAdmin' : IDL.Func(
+      [
+        IDL.Text,
+        IDL.Text,
+        IDL.Text,
+        IDL.Text,
+        IDL.Text,
+        IDL.Text,
+        IDL.Text,
+        IDL.Text,
+        IDL.Nat,
+        IDL.Text,
+        IDL.Text,
+      ],
+      [IDL.Nat],
+      [],
+    ),
   'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
+  'updateHospital' : IDL.Func(
+      [IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Nat],
+      [],
+      [],
+    ),
+  'updateHospitalByAdmin' : IDL.Func(
+      [IDL.Text, IDL.Text, IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Nat],
+      [],
+      [],
+    ),
 });
 
 export const idlInitArgs = [];
@@ -88,29 +128,12 @@ export const idlFactory = ({ IDL }) => {
     'user' : IDL.Null,
     'guest' : IDL.Null,
   });
-  const UserProfile = IDL.Record({ 'name' : IDL.Text });
-  const HealthPackage = IDL.Record({
-    'id' : IDL.Nat,
-    'name' : IDL.Text,
-    'description' : IDL.Text,
-    'durationMinutes' : IDL.Nat,
-    'category' : IDL.Text,
-    'price' : IDL.Nat,
-  });
-  const Hospital = IDL.Record({
-    'id' : IDL.Nat,
-    'packages' : IDL.Vec(IDL.Nat),
-    'city' : IDL.Text,
-    'name' : IDL.Text,
-    'state' : IDL.Text,
-    'address' : IDL.Text,
-    'specialties' : IDL.Vec(IDL.Text),
-    'rating' : IDL.Float64,
-    'phone' : IDL.Text,
-  });
   const Booking = IDL.Record({
     'id' : IDL.Nat,
     'status' : IDL.Text,
+    'reasonForVisit' : IDL.Text,
+    'patientAddress' : IDL.Text,
+    'opFee' : IDL.Nat,
     'userId' : IDL.Principal,
     'date' : IDL.Text,
     'createdAt' : IDL.Int,
@@ -118,7 +141,20 @@ export const idlFactory = ({ IDL }) => {
     'hospitalId' : IDL.Nat,
     'patientName' : IDL.Text,
     'timeSlot' : IDL.Text,
-    'packageId' : IDL.Nat,
+  });
+  const UserProfile = IDL.Record({ 'name' : IDL.Text });
+  const Hospital = IDL.Record({
+    'id' : IDL.Nat,
+    'opFee' : IDL.Nat,
+    'city' : IDL.Text,
+    'name' : IDL.Text,
+    'district' : IDL.Text,
+    'state' : IDL.Text,
+    'address' : IDL.Text,
+    'specialties' : IDL.Vec(IDL.Text),
+    'rating' : IDL.Float64,
+    'hospitalType' : IDL.Text,
+    'phone' : IDL.Text,
   });
   
   return IDL.Service({
@@ -126,10 +162,11 @@ export const idlFactory = ({ IDL }) => {
     'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
     'cancelBooking' : IDL.Func([IDL.Nat], [], []),
     'createBooking' : IDL.Func(
-        [IDL.Nat, IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+        [IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
         [IDL.Nat],
         [],
       ),
+    'getAllBookings' : IDL.Func([], [IDL.Vec(Booking)], ['query']),
     'getAvailableTimeSlots' : IDL.Func(
         [IDL.Nat, IDL.Text],
         [IDL.Vec(IDL.Text)],
@@ -137,22 +174,65 @@ export const idlFactory = ({ IDL }) => {
       ),
     'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfile)], ['query']),
     'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
-    'getHealthPackages' : IDL.Func([], [IDL.Vec(HealthPackage)], ['query']),
     'getHospital' : IDL.Func([IDL.Nat], [Hospital], ['query']),
+    'getHospitalBookings' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Nat],
+        [IDL.Vec(Booking)],
+        ['query'],
+      ),
     'getMyBookings' : IDL.Func([], [IDL.Vec(Booking)], ['query']),
     'getUserProfile' : IDL.Func(
         [IDL.Principal],
         [IDL.Opt(UserProfile)],
         ['query'],
       ),
+    'hospitalAdminLogin' : IDL.Func(
+        [IDL.Text, IDL.Text],
+        [IDL.Opt(IDL.Nat)],
+        ['query'],
+      ),
     'initApp' : IDL.Func([], [], []),
     'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
     'listHospitals' : IDL.Func(
-        [IDL.Nat, IDL.Nat, IDL.Opt(IDL.Text), IDL.Opt(IDL.Text)],
+        [
+          IDL.Nat,
+          IDL.Nat,
+          IDL.Opt(IDL.Text),
+          IDL.Opt(IDL.Text),
+          IDL.Opt(IDL.Text),
+          IDL.Opt(IDL.Text),
+        ],
         [IDL.Vec(Hospital)],
         ['query'],
       ),
+    'registerHospitalAdmin' : IDL.Func(
+        [
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          IDL.Nat,
+          IDL.Text,
+          IDL.Text,
+        ],
+        [IDL.Nat],
+        [],
+      ),
     'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
+    'updateHospital' : IDL.Func(
+        [IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Nat],
+        [],
+        [],
+      ),
+    'updateHospitalByAdmin' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Nat],
+        [],
+        [],
+      ),
   });
 };
 

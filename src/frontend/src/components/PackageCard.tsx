@@ -12,7 +12,16 @@ import {
   Zap,
 } from "lucide-react";
 import { motion } from "motion/react";
-import type { HealthPackage } from "../backend.d";
+
+// Local type for display-only packages (not from backend)
+export interface DisplayPackage {
+  id: bigint;
+  name: string;
+  description: string;
+  price: bigint;
+  durationMinutes: bigint;
+  category: string;
+}
 
 const CATEGORY_ICONS: Record<
   string,
@@ -38,8 +47,8 @@ const CATEGORY_COLORS: Record<string, string> = {
 };
 
 interface PackageCardProps {
-  pkg: HealthPackage;
-  onBookNow?: (pkg: HealthPackage) => void;
+  pkg: DisplayPackage;
+  onBookNow?: (pkg: DisplayPackage) => void;
   ocid?: string;
   showBook?: boolean;
 }
@@ -106,7 +115,9 @@ export function PackageCard({
                 size="sm"
                 onClick={() => onBookNow(pkg)}
                 data-ocid={
-                  ocid ? `${ocid.replace(".card", "")}.book_button` : undefined
+                  ocid
+                    ? `${ocid.replace(".card", "")}.primary_button`
+                    : undefined
                 }
                 className="gradient-accent text-white border-0 hover:opacity-90 transition-opacity text-xs font-medium shrink-0"
               >

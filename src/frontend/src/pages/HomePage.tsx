@@ -1,13 +1,16 @@
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNavigate } from "@tanstack/react-router";
 import {
+  CalendarDays,
   ChevronRight,
   Clock,
   Loader2,
   LocateFixed,
   MapPin,
+  MapPinned,
   Search,
   Shield,
   Star,
@@ -16,9 +19,8 @@ import { motion } from "motion/react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { HospitalCard } from "../components/HospitalCard";
-import { PackageCard } from "../components/PackageCard";
-import { SAMPLE_HOSPITALS, SAMPLE_PACKAGES } from "../data/sampleData";
-import { useGetHealthPackages, useListHospitals } from "../hooks/useQueries";
+import { SAMPLE_HOSPITALS } from "../data/sampleData";
+import { useListHospitals } from "../hooks/useQueries";
 
 const containerVariants = {
   hidden: {},
@@ -88,17 +90,10 @@ export function HomePage() {
     null,
     null,
   );
-  const { data: packages, isLoading: packagesLoading } = useGetHealthPackages();
-
   const displayHospitals =
     hospitals && hospitals.length > 0
       ? hospitals.slice(0, 6)
       : SAMPLE_HOSPITALS.slice(0, 6);
-
-  const displayPackages =
-    packages && packages.length > 0
-      ? packages.slice(0, 6)
-      : SAMPLE_PACKAGES.slice(0, 6);
 
   const handleSearch = () => {
     if (searchQuery.trim()) {
@@ -340,44 +335,80 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Health Packages */}
+      {/* Quick Access */}
       <section className="bg-secondary/30 py-14">
         <div className="container mx-auto px-4 md:px-6">
           <div className="mb-8">
             <h2 className="font-display font-bold text-2xl md:text-3xl text-foreground">
-              Popular Health Packages
+              Quick Access
             </h2>
             <p className="text-muted-foreground text-sm mt-1">
-              Comprehensive checkups tailored to your needs
+              Jump straight to what you need
             </p>
           </div>
 
-          {packagesLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {Array.from({ length: 6 }).map((_, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: stable skeleton placeholders
-                <Skeleton key={i} className="h-44 rounded-xl" />
-              ))}
-            </div>
-          ) : (
-            <motion.div
-              variants={containerVariants}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: "-50px" }}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
-            >
-              {displayPackages.map((pkg, i) => (
-                <motion.div key={pkg.id.toString()} variants={itemVariants}>
-                  <PackageCard
-                    pkg={pkg}
-                    showBook={false}
-                    ocid={`home.package_card.${i + 1}`}
-                  />
-                </motion.div>
-              ))}
-            </motion.div>
-          )}
+          <motion.div
+            variants={containerVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, margin: "-50px" }}
+            className="grid grid-cols-1 sm:grid-cols-3 gap-5 max-w-4xl"
+          >
+            {[
+              {
+                icon: MapPinned,
+                title: "Find Hospitals Near Me",
+                subtitle: "Discover hospitals using your current location",
+                to: "/hospitals" as const,
+                ocid: "home.quick_access_card.1",
+                btnLabel: "Find Now",
+              },
+              {
+                icon: MapPin,
+                title: "Browse by District",
+                subtitle: "Explore all hospitals across India by district",
+                to: "/districts" as const,
+                ocid: "home.quick_access_card.2",
+                btnLabel: "Browse Districts",
+              },
+              {
+                icon: CalendarDays,
+                title: "My Appointments",
+                subtitle: "View and manage all your booked appointments",
+                to: "/my-bookings" as const,
+                ocid: "home.quick_access_card.3",
+                btnLabel: "View Dashboard",
+              },
+            ].map((item, i) => (
+              <motion.div key={item.to} variants={itemVariants}>
+                <Card
+                  className="border-border bg-card shadow-sm hover:shadow-md transition-shadow h-full"
+                  data-ocid={item.ocid}
+                >
+                  <CardContent className="p-6 flex flex-col h-full gap-4">
+                    <div className="w-11 h-11 rounded-xl gradient-card-teal flex items-center justify-center shrink-0">
+                      <item.icon className="h-5 w-5 text-white" />
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="font-display font-semibold text-base text-foreground mb-1">
+                        {item.title}
+                      </h3>
+                      <p className="text-sm text-muted-foreground leading-relaxed">
+                        {item.subtitle}
+                      </p>
+                    </div>
+                    <Button
+                      onClick={() => void navigate({ to: item.to })}
+                      data-ocid={`home.quick_access_button.${i + 1}`}
+                      className="w-full gradient-card-teal text-white border-0 hover:opacity-90 font-medium text-sm"
+                    >
+                      {item.btnLabel}
+                    </Button>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </motion.div>
         </div>
       </section>
 
@@ -403,17 +434,17 @@ export function HomePage() {
             {
               step: "01",
               title: "Find a Hospital",
-              desc: "Search hospitals in your city or state and compare health packages.",
+              desc: "Search hospitals in your city, district, or use Near Me to find the closest one.",
             },
             {
               step: "02",
-              title: "Choose a Package",
-              desc: "Pick from comprehensive health packages designed for your needs.",
+              title: "Fill Appointment Form",
+              desc: "Enter your details, pick a date and time slot — see the exact OP fee upfront.",
             },
             {
               step: "03",
-              title: "Book Your Slot",
-              desc: "Select your preferred date and time slot, confirm, and you're done!",
+              title: "Confirm & Pay",
+              desc: "Pay the OP consultation fee, get a booking confirmation with date and time.",
             },
           ].map((step) => (
             <motion.div

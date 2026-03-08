@@ -27,12 +27,17 @@ export function Navbar() {
     ...(isAuthenticated
       ? [
           {
-            href: "/bookings" as const,
+            href: "/my-bookings" as const,
             label: "My Bookings",
             id: "nav.bookings_link",
           },
         ]
       : []),
+    {
+      href: "/hospital-dashboard" as const,
+      label: "Hospital Admin",
+      id: "nav.hospital_dashboard_link",
+    },
   ];
 
   return (

@@ -41,7 +41,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  to="/bookings"
+                  to="/my-bookings"
                   className="text-sm text-background/60 hover:text-background transition-colors"
                 >
                   My Bookings

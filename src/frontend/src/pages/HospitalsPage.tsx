@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Building2, Loader2, LocateFixed, Search } from "lucide-react";
 import { motion } from "motion/react";
@@ -28,7 +29,7 @@ import {
 } from "../data/sampleData";
 import { useListHospitals } from "../hooks/useQueries";
 
-const PAGE_SIZE = 9;
+const PAGE_SIZE = 50;
 
 const containerVariants = {
   hidden: {},
@@ -108,6 +109,9 @@ export function HospitalsPage() {
   const [appliedState, setAppliedState] = useState(initialState);
   const [appliedDistrict, setAppliedDistrict] = useState(initialDistrict);
   const [nearMeLoading, setNearMeLoading] = useState(false);
+  const [typeFilter, setTypeFilter] = useState<
+    "all" | "private" | "government"
+  >("all");
 
   useEffect(() => {
     const city = searchParams.search ?? searchParams.city ?? "";
@@ -135,13 +139,15 @@ export function HospitalsPage() {
     PAGE_SIZE,
     cityParam,
     appliedState || null,
+    null,
+    typeFilter !== "all" ? typeFilter : null,
   );
 
   // Apply client-side district filter on top of backend results
   const baseHospitals =
     hospitals && hospitals.length > 0 ? hospitals : SAMPLE_HOSPITALS;
 
-  const displayHospitals = appliedDistrict
+  let displayHospitals = appliedDistrict
     ? baseHospitals.filter((h) => {
         const districtField = (h as { district?: string }).district ?? "";
         return (
@@ -150,6 +156,13 @@ export function HospitalsPage() {
         );
       })
     : baseHospitals;
+
+  // Apply type filter client-side if backend doesn't support it yet
+  if (typeFilter !== "all") {
+    displayHospitals = displayHospitals.filter(
+      (h) => !h.hospitalType || h.hospitalType === typeFilter,
+    );
+  }
 
   const handleSearch = () => {
     setAppliedSearch(searchText);
@@ -229,6 +242,34 @@ export function HospitalsPage() {
           Discover top hospitals across India for your health checkup
         </p>
       </div>
+
+      {/* Type filter tabs */}
+      <Tabs
+        value={typeFilter}
+        onValueChange={(v) => {
+          setTypeFilter(v as "all" | "private" | "government");
+          setPage(0);
+        }}
+        className="mb-5"
+      >
+        <TabsList className="h-10" data-ocid="hospitals.type_tab">
+          <TabsTrigger value="all" data-ocid="hospitals.type_tab">
+            All Hospitals
+          </TabsTrigger>
+          <TabsTrigger value="private" data-ocid="hospitals.type_tab">
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
+              Private
+            </span>
+          </TabsTrigger>
+          <TabsTrigger value="government" data-ocid="hospitals.type_tab">
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />
+              Government
+            </span>
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row flex-wrap gap-3 mb-8 p-4 bg-card rounded-xl border border-border shadow-sm">

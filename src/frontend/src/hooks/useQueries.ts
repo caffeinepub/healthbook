@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Booking, HealthPackage, Hospital } from "../backend.d";
+import type { Booking, Hospital } from "../backend.d";
 import { useActor } from "./useActor";
 
 export function useListHospitals(
@@ -7,10 +7,20 @@ export function useListHospitals(
   pageSize: number,
   city: string | null,
   state: string | null,
+  district?: string | null,
+  hospitalType?: string | null,
 ) {
   const { actor, isFetching } = useActor();
   return useQuery<Hospital[]>({
-    queryKey: ["hospitals", page, pageSize, city, state],
+    queryKey: [
+      "hospitals",
+      page,
+      pageSize,
+      city,
+      state,
+      district,
+      hospitalType,
+    ],
     queryFn: async () => {
       if (!actor) return [];
       return actor.listHospitals(
@@ -18,6 +28,8 @@ export function useListHospitals(
         BigInt(pageSize),
         city ?? null,
         state ?? null,
+        district ?? null,
+        hospitalType ?? null,
       );
     },
     enabled: !!actor && !isFetching,
@@ -33,18 +45,6 @@ export function useGetHospital(id: bigint | null) {
       return actor.getHospital(id);
     },
     enabled: !!actor && !isFetching && id !== null,
-  });
-}
-
-export function useGetHealthPackages() {
-  const { actor, isFetching } = useActor();
-  return useQuery<HealthPackage[]>({
-    queryKey: ["healthPackages"],
-    queryFn: async () => {
-      if (!actor) return [];
-      return actor.getHealthPackages();
-    },
-    enabled: !!actor && !isFetching,
   });
 }
 
@@ -81,32 +81,86 @@ export function useCreateBooking() {
   return useMutation({
     mutationFn: async ({
       hospitalId,
-      packageId,
       date,
       timeSlot,
       patientName,
       patientPhone,
+      patientAddress,
+      reasonForVisit,
     }: {
       hospitalId: bigint;
-      packageId: bigint;
       date: string;
       timeSlot: string;
       patientName: string;
       patientPhone: string;
+      patientAddress: string;
+      reasonForVisit: string;
     }) => {
       if (!actor) throw new Error("Not connected");
       return actor.createBooking(
         hospitalId,
-        packageId,
         date,
         timeSlot,
         patientName,
         patientPhone,
+        patientAddress,
+        reasonForVisit,
       );
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["myBookings"] });
     },
+  });
+}
+
+export function useGetAllBookings() {
+  const { actor, isFetching } = useActor();
+  return useQuery<Booking[]>({
+    queryKey: ["allBookings"],
+    queryFn: async () => {
+      if (!actor) return [];
+      return actor.getAllBookings();
+    },
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useUpdateHospital() {
+  const { actor } = useActor();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      name,
+      address,
+      phone,
+      opFee,
+    }: {
+      id: bigint;
+      name: string;
+      address: string;
+      phone: string;
+      opFee: bigint;
+    }) => {
+      if (!actor) throw new Error("Not connected");
+      return actor.updateHospital(id, name, address, phone, opFee);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["hospitals"] });
+      void queryClient.invalidateQueries({ queryKey: ["allBookings"] });
+    },
+  });
+}
+
+export function useIsAdmin() {
+  const { actor, isFetching } = useActor();
+  return useQuery<boolean>({
+    queryKey: ["isAdmin"],
+    queryFn: async () => {
+      if (!actor) return false;
+      return actor.isCallerAdmin();
+    },
+    enabled: !!actor && !isFetching,
   });
 }
 
@@ -120,6 +174,128 @@ export function useCancelBooking() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["myBookings"] });
+    },
+  });
+}
+
+export function useRegisterHospitalAdmin() {
+  const { actor } = useActor();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      username,
+      password,
+      hospitalName,
+      city,
+      state,
+      district,
+      address,
+      phone,
+      opFee,
+      hospitalType,
+      email,
+    }: {
+      username: string;
+      password: string;
+      hospitalName: string;
+      city: string;
+      state: string;
+      district: string;
+      address: string;
+      phone: string;
+      opFee: bigint;
+      hospitalType: string;
+      email: string;
+    }) => {
+      if (!actor) throw new Error("Not connected");
+      return actor.registerHospitalAdmin(
+        username,
+        password,
+        hospitalName,
+        city,
+        state,
+        district,
+        address,
+        phone,
+        opFee,
+        hospitalType,
+        email,
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["hospitals"] });
+    },
+  });
+}
+
+export function useHospitalAdminLogin() {
+  const { actor } = useActor();
+  return useMutation({
+    mutationFn: async ({
+      username,
+      password,
+    }: {
+      username: string;
+      password: string;
+    }) => {
+      if (!actor) throw new Error("Not connected");
+      return actor.hospitalAdminLogin(username, password);
+    },
+  });
+}
+
+export function useGetHospitalBookings(
+  username: string,
+  password: string,
+  hospitalId: bigint | null,
+) {
+  const { actor, isFetching } = useActor();
+  return useQuery<Booking[]>({
+    queryKey: ["hospitalBookings", username, hospitalId?.toString()],
+    queryFn: async () => {
+      if (!actor || hospitalId === null) return [];
+      return actor.getHospitalBookings(username, password, hospitalId);
+    },
+    enabled:
+      !!actor && !isFetching && hospitalId !== null && !!username && !!password,
+  });
+}
+
+export function useUpdateHospitalByAdmin() {
+  const { actor } = useActor();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      username,
+      password,
+      hospitalId,
+      name,
+      address,
+      phone,
+      opFee,
+    }: {
+      username: string;
+      password: string;
+      hospitalId: bigint;
+      name: string;
+      address: string;
+      phone: string;
+      opFee: bigint;
+    }) => {
+      if (!actor) throw new Error("Not connected");
+      return actor.updateHospitalByAdmin(
+        username,
+        password,
+        hospitalId,
+        name,
+        address,
+        phone,
+        opFee,
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["hospitals"] });
+      void queryClient.invalidateQueries({ queryKey: ["hospitalBookings"] });
     },
   });
 }

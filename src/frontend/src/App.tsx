@@ -13,8 +13,10 @@ import { BookingsPage } from "./pages/BookingsPage";
 import { DistrictHospitalsPage } from "./pages/DistrictHospitalsPage";
 import { DistrictsPage } from "./pages/DistrictsPage";
 import { HomePage } from "./pages/HomePage";
+import { HospitalDashboardPage } from "./pages/HospitalDashboardPage";
 import { HospitalDetailPage } from "./pages/HospitalDetailPage";
 import { HospitalsPage } from "./pages/HospitalsPage";
+import { PatientDashboardPage } from "./pages/PatientDashboardPage";
 
 // Root layout
 const rootRoute = createRootRoute({
@@ -49,6 +51,14 @@ const hospitalDetailRoute = createRoute({
   component: HospitalDetailPage,
 });
 
+// /my-bookings → PatientDashboardPage
+const myBookingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/my-bookings",
+  component: PatientDashboardPage,
+});
+
+// Legacy /bookings → redirect to /my-bookings
 const bookingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/bookings",
@@ -61,10 +71,39 @@ const districtsRoute = createRoute({
   component: DistrictsPage,
 });
 
+// /districts/:state/:district → DistrictHospitalsPage
+const districtHospitalsStateRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/districts/$state/$district",
+  component: DistrictHospitalsPage,
+});
+
+// Legacy /districts/:district → redirect to districts
 const districtHospitalsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/districts/$district",
   component: DistrictHospitalsPage,
+});
+
+// /hospital-dashboard → HospitalDashboardPage
+const hospitalDashboardRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/hospital-dashboard",
+  component: HospitalDashboardPage,
+});
+
+// Legacy /dashboard/patient
+const patientDashboardRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/dashboard/patient",
+  component: PatientDashboardPage,
+});
+
+// Legacy /dashboard/hospital
+const legacyHospitalDashboardRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/dashboard/hospital",
+  component: HospitalDashboardPage,
 });
 
 const catchAllRoute = createRoute({
@@ -80,9 +119,14 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   hospitalsRoute,
   hospitalDetailRoute,
+  myBookingsRoute,
   bookingsRoute,
   districtsRoute,
+  districtHospitalsStateRoute,
   districtHospitalsRoute,
+  hospitalDashboardRoute,
+  patientDashboardRoute,
+  legacyHospitalDashboardRoute,
   catchAllRoute,
 ]);
 
