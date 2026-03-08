@@ -11,11 +11,10 @@ import MixinAuthorization "authorization/MixinAuthorization";
 import AccessControl "authorization/access-control";
 import Iter "mo:core/Iter";
 import Debug "mo:core/Debug";
-import Migration "migration";
 import Float "mo:core/Float";
 
-// Specify migration in with-clause
-(with migration = Migration.run)
+
+
 actor {
   let accessControlState = AccessControl.initState();
   include MixinAuthorization(accessControlState);
@@ -61,10 +60,20 @@ actor {
     name : Text;
   };
 
+  public type PatientRegistration = {
+    contact : Text;
+    name : Text;
+    otpCode : Text;
+    verified : Bool;
+    createdAt : Int;
+  };
+
   let hospitals = Map.empty<Nat, Hospital>();
   let hospitalAdmins = Map.empty<Nat, HospitalAdmin>();
   let bookings = Map.empty<Nat, Booking>();
   let userProfiles = Map.empty<Principal, UserProfile>();
+  let otpCodes = Map.empty<Text, Text>();
+  let patientRegistrations = Map.empty<Text, PatientRegistration>();
 
   var hospitalIdCounter = 1;
   var adminIdCounter = 1;
@@ -391,6 +400,104 @@ actor {
       Runtime.trap("Unauthorized: Only users can save profiles");
     };
     userProfiles.add(caller, profile);
+  };
+
+  public shared ({ caller }) func requestOTP(contact : Text) : async Text {
+    // No authorization check - accessible to guests for registration
+    let timeValue = Int.abs(Time.now()) % 1000000;
+    let otp = timeValue.toText();
+    let paddingNeeded = 6 - otp.size();
+    let padding : Text = if (paddingNeeded > 0) {
+      Array.tabulate(paddingNeeded, func(_) { '_' }).toText();
+    } else { "" };
+    let paddedOtp = padding # otp;
+
+    otpCodes.add(contact, paddedOtp);
+    paddedOtp;
+  };
+
+  public shared ({ caller }) func verifyOTP(contact : Text, otp : Text) : async Bool {
+    // No authorization check - accessible to guests for registration
+    switch (otpCodes.get(contact)) {
+      case (?storedOtp) {
+        Debug.print("Verifying OTP: stored=" # storedOtp # ", provided=" # otp);
+        if (Text.equal(storedOtp, otp)) {
+          otpCodes.remove(contact);
+          Debug.print("OTP verification successful for contact " # contact);
+          true;
+        } else {
+          Debug.print("OTP verification failed for contact " # contact);
+          false;
+        };
+      };
+      case (null) {
+        Debug.print("No OTP found for contact " # contact);
+        false;
+      };
+    };
+  };
+
+  public shared ({ caller }) func registerPatient(name : Text, contact : Text, otpCode : Text) : async Bool {
+    // No authorization check - accessible to guests for registration
+    // However, this function will create a user profile for the caller
+    switch (otpCodes.get(contact)) {
+      case (?storedOtp) {
+        Debug.print("Verifying OTP: stored=" # storedOtp # ", provided=" # otpCode);
+        if (storedOtp == otpCode) {
+          let newRegistration : PatientRegistration = {
+            contact;
+            name;
+            otpCode;
+            verified = true;
+            createdAt = Time.now();
+          };
+          patientRegistrations.add(contact, newRegistration);
+          otpCodes.remove(contact);
+
+          let userProfile : UserProfile = { name };
+          userProfiles.add(caller, userProfile);
+
+          Debug.print("Registration successful for " # contact);
+          true;
+        } else {
+          Debug.print("OTP did not match for contact " # contact);
+          false;
+        };
+      };
+      case (null) {
+        Debug.print("No OTP found for contact " # contact);
+        false;
+      };
+    };
+  };
+
+  public query ({ caller }) func getPatientRegistration(contact : Text) : async ?PatientRegistration {
+    // Authorization: Users can only view their own registration, admins can view any
+    // We need to check if the caller owns this registration
+    switch (patientRegistrations.get(contact)) {
+      case (null) { null };
+      case (?registration) {
+        // Check if caller is admin
+        if (AccessControl.isAdmin(accessControlState, caller)) {
+          return ?registration;
+        };
+
+        // Check if caller is a user and owns this registration
+        if (AccessControl.hasPermission(accessControlState, caller, #user)) {
+          // Verify the caller's profile matches this registration
+          switch (userProfiles.get(caller)) {
+            case (?profile) {
+              if (Text.equal(profile.name, registration.name)) {
+                return ?registration;
+              };
+            };
+            case (null) {};
+          };
+        };
+
+        Runtime.trap("Unauthorized: Can only view your own registration");
+      };
+    };
   };
 
   public shared ({ caller }) func initApp() : async () {

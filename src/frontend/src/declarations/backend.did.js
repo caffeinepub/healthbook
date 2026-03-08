@@ -41,6 +41,13 @@ export const Hospital = IDL.Record({
   'hospitalType' : IDL.Text,
   'phone' : IDL.Text,
 });
+export const PatientRegistration = IDL.Record({
+  'otpCode' : IDL.Text,
+  'verified' : IDL.Bool,
+  'contact' : IDL.Text,
+  'name' : IDL.Text,
+  'createdAt' : IDL.Int,
+});
 
 export const idlService = IDL.Service({
   '_initializeAccessControlWithSecret' : IDL.Func([IDL.Text], [], []),
@@ -66,6 +73,11 @@ export const idlService = IDL.Service({
       ['query'],
     ),
   'getMyBookings' : IDL.Func([], [IDL.Vec(Booking)], ['query']),
+  'getPatientRegistration' : IDL.Func(
+      [IDL.Text],
+      [IDL.Opt(PatientRegistration)],
+      ['query'],
+    ),
   'getUserProfile' : IDL.Func(
       [IDL.Principal],
       [IDL.Opt(UserProfile)],
@@ -107,6 +119,8 @@ export const idlService = IDL.Service({
       [IDL.Nat],
       [],
     ),
+  'registerPatient' : IDL.Func([IDL.Text, IDL.Text, IDL.Text], [IDL.Bool], []),
+  'requestOTP' : IDL.Func([IDL.Text], [IDL.Text], []),
   'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
   'updateHospital' : IDL.Func(
       [IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Nat],
@@ -118,6 +132,7 @@ export const idlService = IDL.Service({
       [],
       [],
     ),
+  'verifyOTP' : IDL.Func([IDL.Text, IDL.Text], [IDL.Bool], []),
 });
 
 export const idlInitArgs = [];
@@ -156,6 +171,13 @@ export const idlFactory = ({ IDL }) => {
     'hospitalType' : IDL.Text,
     'phone' : IDL.Text,
   });
+  const PatientRegistration = IDL.Record({
+    'otpCode' : IDL.Text,
+    'verified' : IDL.Bool,
+    'contact' : IDL.Text,
+    'name' : IDL.Text,
+    'createdAt' : IDL.Int,
+  });
   
   return IDL.Service({
     '_initializeAccessControlWithSecret' : IDL.Func([IDL.Text], [], []),
@@ -181,6 +203,11 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'getMyBookings' : IDL.Func([], [IDL.Vec(Booking)], ['query']),
+    'getPatientRegistration' : IDL.Func(
+        [IDL.Text],
+        [IDL.Opt(PatientRegistration)],
+        ['query'],
+      ),
     'getUserProfile' : IDL.Func(
         [IDL.Principal],
         [IDL.Opt(UserProfile)],
@@ -222,6 +249,12 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Nat],
         [],
       ),
+    'registerPatient' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text],
+        [IDL.Bool],
+        [],
+      ),
+    'requestOTP' : IDL.Func([IDL.Text], [IDL.Text], []),
     'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
     'updateHospital' : IDL.Func(
         [IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Nat],
@@ -233,6 +266,7 @@ export const idlFactory = ({ IDL }) => {
         [],
         [],
       ),
+    'verifyOTP' : IDL.Func([IDL.Text, IDL.Text], [IDL.Bool], []),
   });
 };
 

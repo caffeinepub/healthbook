@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { Footer } from "./components/Footer";
 import { Navbar } from "./components/Navbar";
+import { RegisterModal } from "./components/RegisterModal";
 import { BookingsPage } from "./pages/BookingsPage";
 import { DistrictHospitalsPage } from "./pages/DistrictHospitalsPage";
 import { DistrictsPage } from "./pages/DistrictsPage";
@@ -28,6 +29,7 @@ const rootRoute = createRootRoute({
       </div>
       <Footer />
       <Toaster position="top-right" richColors />
+      <RegisterModal />
     </div>
   ),
 });

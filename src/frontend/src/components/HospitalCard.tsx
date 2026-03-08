@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Link } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import {
   Building2,
   ExternalLink,
@@ -19,9 +19,18 @@ interface HospitalCardProps {
 }
 
 export function HospitalCard({ hospital, ocid }: HospitalCardProps) {
+  const navigate = useNavigate();
+
   const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(
     `${hospital.address}, ${hospital.city}, ${hospital.state}`,
   )}`;
+
+  const handleBookClick = () => {
+    void navigate({
+      to: "/hospitals/$id",
+      params: { id: hospital.id.toString() },
+    });
+  };
 
   return (
     <motion.div
@@ -120,15 +129,14 @@ export function HospitalCard({ hospital, ocid }: HospitalCardProps) {
 
           {/* CTA */}
           <div className="mt-auto pt-1">
-            <Link to="/hospitals/$id" params={{ id: hospital.id.toString() }}>
-              <Button
-                className="w-full gradient-card-teal text-white border-0 hover:opacity-90 transition-opacity font-medium"
-                size="sm"
-                data-ocid="hospital_card.primary_button"
-              >
-                Book Appointment
-              </Button>
-            </Link>
+            <Button
+              className="w-full gradient-card-teal text-white border-0 hover:opacity-90 transition-opacity font-medium"
+              size="sm"
+              onClick={handleBookClick}
+              data-ocid="hospital_card.primary_button"
+            >
+              Book Appointment
+            </Button>
           </div>
         </CardContent>
       </Card>

@@ -29,7 +29,7 @@ import {
 } from "../data/sampleData";
 import { useListHospitals } from "../hooks/useQueries";
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 100;
 
 const containerVariants = {
   hidden: {},

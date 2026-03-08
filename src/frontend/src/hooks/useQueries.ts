@@ -261,6 +261,34 @@ export function useGetHospitalBookings(
   });
 }
 
+export function useRequestOTP() {
+  const { actor } = useActor();
+  return useMutation({
+    mutationFn: async (contact: string) => {
+      if (!actor) throw new Error("Not connected");
+      return actor.requestOTP(contact);
+    },
+  });
+}
+
+export function useRegisterPatient() {
+  const { actor } = useActor();
+  return useMutation({
+    mutationFn: async ({
+      name,
+      contact,
+      otpCode,
+    }: {
+      name: string;
+      contact: string;
+      otpCode: string;
+    }) => {
+      if (!actor) throw new Error("Not connected");
+      return actor.registerPatient(name, contact, otpCode);
+    },
+  });
+}
+
 export function useUpdateHospitalByAdmin() {
   const { actor } = useActor();
   const queryClient = useQueryClient();

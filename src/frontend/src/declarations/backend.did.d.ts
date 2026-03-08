@@ -37,6 +37,13 @@ export interface Hospital {
   'hospitalType' : string,
   'phone' : string,
 }
+export interface PatientRegistration {
+  'otpCode' : string,
+  'verified' : boolean,
+  'contact' : string,
+  'name' : string,
+  'createdAt' : bigint,
+}
 export interface UserProfile { 'name' : string }
 export type UserRole = { 'admin' : null } |
   { 'user' : null } |
@@ -56,6 +63,7 @@ export interface _SERVICE {
   'getHospital' : ActorMethod<[bigint], Hospital>,
   'getHospitalBookings' : ActorMethod<[string, string, bigint], Array<Booking>>,
   'getMyBookings' : ActorMethod<[], Array<Booking>>,
+  'getPatientRegistration' : ActorMethod<[string], [] | [PatientRegistration]>,
   'getUserProfile' : ActorMethod<[Principal], [] | [UserProfile]>,
   'hospitalAdminLogin' : ActorMethod<[string, string], [] | [bigint]>,
   'initApp' : ActorMethod<[], undefined>,
@@ -87,6 +95,8 @@ export interface _SERVICE {
     ],
     bigint
   >,
+  'registerPatient' : ActorMethod<[string, string, string], boolean>,
+  'requestOTP' : ActorMethod<[string], string>,
   'saveCallerUserProfile' : ActorMethod<[UserProfile], undefined>,
   'updateHospital' : ActorMethod<
     [bigint, string, string, string, bigint],
@@ -96,6 +106,7 @@ export interface _SERVICE {
     [string, string, bigint, string, string, string, bigint],
     undefined
   >,
+  'verifyOTP' : ActorMethod<[string, string], boolean>,
 }
 export declare const idlService: IDL.ServiceClass;
 export declare const idlInitArgs: IDL.Type[];

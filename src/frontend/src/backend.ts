@@ -89,6 +89,19 @@ export class ExternalBlob {
         return this;
     }
 }
+export interface Hospital {
+    id: bigint;
+    opFee: bigint;
+    city: string;
+    name: string;
+    district: string;
+    state: string;
+    address: string;
+    specialties: Array<string>;
+    rating: number;
+    hospitalType: string;
+    phone: string;
+}
 export interface Booking {
     id: bigint;
     status: string;
@@ -106,18 +119,12 @@ export interface Booking {
 export interface UserProfile {
     name: string;
 }
-export interface Hospital {
-    id: bigint;
-    opFee: bigint;
-    city: string;
+export interface PatientRegistration {
+    otpCode: string;
+    verified: boolean;
+    contact: string;
     name: string;
-    district: string;
-    state: string;
-    address: string;
-    specialties: Array<string>;
-    rating: number;
-    hospitalType: string;
-    phone: string;
+    createdAt: bigint;
 }
 export enum UserRole {
     admin = "admin",
@@ -136,17 +143,21 @@ export interface backendInterface {
     getHospital(id: bigint): Promise<Hospital>;
     getHospitalBookings(username: string, password: string, hospitalId: bigint): Promise<Array<Booking>>;
     getMyBookings(): Promise<Array<Booking>>;
+    getPatientRegistration(contact: string): Promise<PatientRegistration | null>;
     getUserProfile(user: Principal): Promise<UserProfile | null>;
     hospitalAdminLogin(username: string, password: string): Promise<bigint | null>;
     initApp(): Promise<void>;
     isCallerAdmin(): Promise<boolean>;
     listHospitals(page: bigint, pageSize: bigint, city: string | null, state: string | null, district: string | null, hospitalType: string | null): Promise<Array<Hospital>>;
     registerHospitalAdmin(username: string, password: string, hospitalName: string, city: string, state: string, district: string, address: string, phone: string, opFee: bigint, hospitalType: string, email: string): Promise<bigint>;
+    registerPatient(name: string, contact: string, otpCode: string): Promise<boolean>;
+    requestOTP(contact: string): Promise<string>;
     saveCallerUserProfile(profile: UserProfile): Promise<void>;
     updateHospital(id: bigint, name: string, address: string, phone: string, opFee: bigint): Promise<void>;
     updateHospitalByAdmin(username: string, password: string, hospitalId: bigint, name: string, address: string, phone: string, opFee: bigint): Promise<void>;
+    verifyOTP(contact: string, otp: string): Promise<boolean>;
 }
-import type { UserProfile as _UserProfile, UserRole as _UserRole } from "./declarations/backend.did.d.ts";
+import type { PatientRegistration as _PatientRegistration, UserProfile as _UserProfile, UserRole as _UserRole } from "./declarations/backend.did.d.ts";
 export class Backend implements backendInterface {
     constructor(private actor: ActorSubclass<_SERVICE>, private _uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, private _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, private processError?: (error: unknown) => never){}
     async _initializeAccessControlWithSecret(arg0: string): Promise<void> {
@@ -303,6 +314,20 @@ export class Backend implements backendInterface {
             return result;
         }
     }
+    async getPatientRegistration(arg0: string): Promise<PatientRegistration | null> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getPatientRegistration(arg0);
+                return from_candid_opt_n6(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getPatientRegistration(arg0);
+            return from_candid_opt_n6(this._uploadFile, this._downloadFile, result);
+        }
+    }
     async getUserProfile(arg0: Principal): Promise<UserProfile | null> {
         if (this.processError) {
             try {
@@ -321,14 +346,14 @@ export class Backend implements backendInterface {
         if (this.processError) {
             try {
                 const result = await this.actor.hospitalAdminLogin(arg0, arg1);
-                return from_candid_opt_n6(this._uploadFile, this._downloadFile, result);
+                return from_candid_opt_n7(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.hospitalAdminLogin(arg0, arg1);
-            return from_candid_opt_n6(this._uploadFile, this._downloadFile, result);
+            return from_candid_opt_n7(this._uploadFile, this._downloadFile, result);
         }
     }
     async initApp(): Promise<void> {
@@ -362,14 +387,14 @@ export class Backend implements backendInterface {
     async listHospitals(arg0: bigint, arg1: bigint, arg2: string | null, arg3: string | null, arg4: string | null, arg5: string | null): Promise<Array<Hospital>> {
         if (this.processError) {
             try {
-                const result = await this.actor.listHospitals(arg0, arg1, to_candid_opt_n7(this._uploadFile, this._downloadFile, arg2), to_candid_opt_n7(this._uploadFile, this._downloadFile, arg3), to_candid_opt_n7(this._uploadFile, this._downloadFile, arg4), to_candid_opt_n7(this._uploadFile, this._downloadFile, arg5));
+                const result = await this.actor.listHospitals(arg0, arg1, to_candid_opt_n8(this._uploadFile, this._downloadFile, arg2), to_candid_opt_n8(this._uploadFile, this._downloadFile, arg3), to_candid_opt_n8(this._uploadFile, this._downloadFile, arg4), to_candid_opt_n8(this._uploadFile, this._downloadFile, arg5));
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.listHospitals(arg0, arg1, to_candid_opt_n7(this._uploadFile, this._downloadFile, arg2), to_candid_opt_n7(this._uploadFile, this._downloadFile, arg3), to_candid_opt_n7(this._uploadFile, this._downloadFile, arg4), to_candid_opt_n7(this._uploadFile, this._downloadFile, arg5));
+            const result = await this.actor.listHospitals(arg0, arg1, to_candid_opt_n8(this._uploadFile, this._downloadFile, arg2), to_candid_opt_n8(this._uploadFile, this._downloadFile, arg3), to_candid_opt_n8(this._uploadFile, this._downloadFile, arg4), to_candid_opt_n8(this._uploadFile, this._downloadFile, arg5));
             return result;
         }
     }
@@ -384,6 +409,34 @@ export class Backend implements backendInterface {
             }
         } else {
             const result = await this.actor.registerHospitalAdmin(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10);
+            return result;
+        }
+    }
+    async registerPatient(arg0: string, arg1: string, arg2: string): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.registerPatient(arg0, arg1, arg2);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.registerPatient(arg0, arg1, arg2);
+            return result;
+        }
+    }
+    async requestOTP(arg0: string): Promise<string> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.requestOTP(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.requestOTP(arg0);
             return result;
         }
     }
@@ -429,6 +482,20 @@ export class Backend implements backendInterface {
             return result;
         }
     }
+    async verifyOTP(arg0: string, arg1: string): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.verifyOTP(arg0, arg1);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.verifyOTP(arg0, arg1);
+            return result;
+        }
+    }
 }
 function from_candid_UserRole_n4(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _UserRole): UserRole {
     return from_candid_variant_n5(_uploadFile, _downloadFile, value);
@@ -436,7 +503,10 @@ function from_candid_UserRole_n4(_uploadFile: (file: ExternalBlob) => Promise<Ui
 function from_candid_opt_n3(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_UserProfile]): UserProfile | null {
     return value.length === 0 ? null : value[0];
 }
-function from_candid_opt_n6(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [bigint]): bigint | null {
+function from_candid_opt_n6(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_PatientRegistration]): PatientRegistration | null {
+    return value.length === 0 ? null : value[0];
+}
+function from_candid_opt_n7(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [bigint]): bigint | null {
     return value.length === 0 ? null : value[0];
 }
 function from_candid_variant_n5(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
@@ -451,7 +521,7 @@ function from_candid_variant_n5(_uploadFile: (file: ExternalBlob) => Promise<Uin
 function to_candid_UserRole_n1(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: UserRole): _UserRole {
     return to_candid_variant_n2(_uploadFile, _downloadFile, value);
 }
-function to_candid_opt_n7(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: string | null): [] | [string] {
+function to_candid_opt_n8(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: string | null): [] | [string] {
     return value === null ? candid_none() : candid_some(value);
 }
 function to_candid_variant_n2(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: UserRole): {

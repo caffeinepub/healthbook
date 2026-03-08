@@ -1,13 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { Link } from "@tanstack/react-router";
@@ -23,9 +16,10 @@ import {
   User,
 } from "lucide-react";
 import { motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { Hospital as HospitalType } from "../backend.d";
+import { usePatient } from "../context/PatientContext";
 import { useInternetIdentity } from "../hooks/useInternetIdentity";
 import {
   useCreateBooking,
@@ -52,6 +46,7 @@ interface ConfirmedBooking {
   date: string;
   timeSlot: string;
   patientName: string;
+  patientPhone: string;
   patientAddress: string;
   opFee: number;
 }
@@ -60,19 +55,220 @@ interface OPBookingFormProps {
   hospital: HospitalType;
 }
 
+// Group time slots into morning/afternoon sections
+function groupSlots(slots: string[]) {
+  const morning: string[] = [];
+  const afternoon: string[] = [];
+
+  for (const slot of slots) {
+    const hour = Number.parseInt(slot.split(":")[0] ?? "0", 10);
+    const isPM = slot.toLowerCase().includes("pm");
+    const isAM = slot.toLowerCase().includes("am");
+    const actual = isAM ? hour : isPM && hour !== 12 ? hour + 12 : hour;
+    if (actual < 13) {
+      morning.push(slot);
+    } else {
+      afternoon.push(slot);
+    }
+  }
+  return { morning, afternoon };
+}
+
+// Default slots to show when no date is selected (disabled state)
+const DEFAULT_MORNING_SLOTS = [
+  "9:00 AM",
+  "9:30 AM",
+  "10:00 AM",
+  "10:30 AM",
+  "11:00 AM",
+  "11:30 AM",
+  "12:00 PM",
+  "12:30 PM",
+];
+const DEFAULT_AFTERNOON_SLOTS = [
+  "2:00 PM",
+  "2:30 PM",
+  "3:00 PM",
+  "3:30 PM",
+  "4:00 PM",
+  "4:30 PM",
+  "5:00 PM",
+];
+
+function TimeSlotGrid({
+  slots,
+  selectedSlot,
+  onSelect,
+  disabled,
+  isLoading,
+}: {
+  slots: string[] | undefined;
+  selectedSlot: string;
+  onSelect: (slot: string) => void;
+  disabled: boolean;
+  isLoading: boolean;
+}) {
+  if (isLoading) {
+    return (
+      <div className="space-y-3" data-ocid="op_booking.loading_state">
+        <div className="flex flex-wrap gap-2">
+          {Array.from({ length: 8 }).map((_, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: skeleton
+            <Skeleton key={i} className="h-8 w-20 rounded-full" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (disabled) {
+    // Show preview of available slots in muted state
+    const { morning, afternoon } = {
+      morning: DEFAULT_MORNING_SLOTS,
+      afternoon: DEFAULT_AFTERNOON_SLOTS,
+    };
+    return (
+      <div className="space-y-4 opacity-50 pointer-events-none select-none">
+        <p className="text-xs text-muted-foreground italic">
+          Select a date above to see available slots
+        </p>
+        <SlotSection
+          label="Morning"
+          slots={morning}
+          selected=""
+          onSelect={() => {}}
+          unavailable={false}
+        />
+        <SlotSection
+          label="Afternoon"
+          slots={afternoon}
+          selected=""
+          onSelect={() => {}}
+          unavailable={false}
+        />
+      </div>
+    );
+  }
+
+  const { morning, afternoon } = groupSlots(slots ?? []);
+
+  if ((slots ?? []).length === 0) {
+    return (
+      <div
+        className="py-5 text-center text-sm text-muted-foreground rounded-xl bg-secondary/40 border border-border"
+        data-ocid="op_booking.empty_state"
+      >
+        No available slots for this date. Please choose another date.
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {morning.length > 0 && (
+        <SlotSection
+          label="Morning"
+          slots={morning}
+          selected={selectedSlot}
+          onSelect={onSelect}
+          unavailable={false}
+        />
+      )}
+      {afternoon.length > 0 && (
+        <SlotSection
+          label="Afternoon"
+          slots={afternoon}
+          selected={selectedSlot}
+          onSelect={onSelect}
+          unavailable={false}
+        />
+      )}
+    </div>
+  );
+}
+
+function SlotSection({
+  label,
+  slots,
+  selected,
+  onSelect,
+  unavailable,
+}: {
+  label: string;
+  slots: string[];
+  selected: string;
+  onSelect: (slot: string) => void;
+  unavailable: boolean;
+}) {
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+        {label}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {slots.map((slot) => {
+          const isSelected = selected === slot;
+          const isUnavailable = unavailable;
+          return (
+            <button
+              key={slot}
+              type="button"
+              disabled={isUnavailable}
+              onClick={() => onSelect(slot)}
+              data-ocid="op_booking.toggle"
+              className={`
+                inline-flex items-center px-3.5 py-1.5 rounded-full text-sm font-medium border
+                transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring
+                ${
+                  isUnavailable
+                    ? "bg-muted border-border text-muted-foreground line-through opacity-50 cursor-not-allowed"
+                    : isSelected
+                      ? "gradient-card-teal text-white border-transparent shadow-md scale-105"
+                      : "bg-card border-border text-foreground hover:border-primary hover:text-primary hover:bg-primary/5"
+                }
+              `}
+            >
+              {slot}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function OPBookingForm({ hospital }: OPBookingFormProps) {
-  const { identity, login } = useInternetIdentity();
+  const { identity } = useInternetIdentity();
+  const { patient, openRegisterModal } = usePatient();
   const isAuthenticated = !!identity;
 
   const today = new Date().toISOString().split("T")[0];
   const [date, setDate] = useState(today);
   const [timeSlot, setTimeSlot] = useState("");
-  const [patientName, setPatientName] = useState("");
-  const [patientPhone, setPatientPhone] = useState("");
+  const [patientName, setPatientName] = useState(patient?.name ?? "");
+  const [patientPhone, setPatientPhone] = useState(
+    patient?.contact && /^[6-9]\d{9}$/.test(patient.contact)
+      ? patient.contact
+      : "",
+  );
   const [patientAddress, setPatientAddress] = useState("");
   const [reasonForVisit, setReasonForVisit] = useState("");
   const [confirmedBooking, setConfirmedBooking] =
     useState<ConfirmedBooking | null>(null);
+
+  // Pre-fill from patient context when it changes
+  useEffect(() => {
+    if (patient?.name && !patientName) {
+      setPatientName(patient.name);
+    }
+    if (
+      patient?.contact &&
+      /^[6-9]\d{9}$/.test(patient.contact) &&
+      !patientPhone
+    ) {
+      setPatientPhone(patient.contact);
+    }
+  }, [patient, patientName, patientPhone]);
 
   const { data: timeSlots, isLoading: timeSlotsLoading } =
     useGetAvailableTimeSlots(hospital.id, date);
@@ -97,6 +293,12 @@ export function OPBookingForm({ hospital }: OPBookingFormProps) {
       return;
     }
 
+    // If not authenticated and not OTP-registered, prompt registration first
+    if (!isAuthenticated && !patient) {
+      openRegisterModal();
+      return;
+    }
+
     try {
       const bookingId = await createBooking.mutateAsync({
         hospitalId: hospital.id,
@@ -113,6 +315,7 @@ export function OPBookingForm({ hospital }: OPBookingFormProps) {
         date,
         timeSlot,
         patientName: patientName.trim(),
+        patientPhone: patientPhone.trim(),
         patientAddress: patientAddress.trim(),
         opFee: Number(hospital.opFee),
       });
@@ -125,8 +328,12 @@ export function OPBookingForm({ hospital }: OPBookingFormProps) {
     setConfirmedBooking(null);
     setDate(today);
     setTimeSlot("");
-    setPatientName("");
-    setPatientPhone("");
+    setPatientName(patient?.name ?? "");
+    setPatientPhone(
+      patient?.contact && /^[6-9]\d{9}$/.test(patient.contact)
+        ? patient.contact
+        : "",
+    );
     setPatientAddress("");
     setReasonForVisit("");
   };
@@ -231,6 +438,15 @@ export function OPBookingForm({ hospital }: OPBookingFormProps) {
                 </div>
               </div>
               <div className="flex items-start gap-3">
+                <Phone className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-xs text-muted-foreground">Mobile</p>
+                  <p className="text-sm font-semibold text-foreground">
+                    +91 {confirmedBooking.patientPhone}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
                 <Home className="h-4 w-4 text-primary mt-0.5 shrink-0" />
                 <div>
                   <p className="text-xs text-muted-foreground">Address</p>
@@ -281,32 +497,6 @@ export function OPBookingForm({ hospital }: OPBookingFormProps) {
     );
   }
 
-  // ── Login required ─────────────────────────────────────────────────────────
-  if (!isAuthenticated) {
-    return (
-      <div className="bg-card border border-border rounded-2xl p-8 text-center space-y-5">
-        <div className="w-14 h-14 rounded-full bg-secondary flex items-center justify-center mx-auto">
-          <User className="h-7 w-7 text-primary" />
-        </div>
-        <div>
-          <h3 className="font-display font-semibold text-lg text-foreground">
-            Login to Book Appointment
-          </h3>
-          <p className="text-sm text-muted-foreground mt-1 max-w-xs mx-auto">
-            Please log in to book an OP consultation at {hospital.name}
-          </p>
-        </div>
-        <Button
-          onClick={login}
-          className="gradient-accent text-white border-0 hover:opacity-90 px-6"
-          data-ocid="op_booking.primary_button"
-        >
-          Login to Continue
-        </Button>
-      </div>
-    );
-  }
-
   // ── Booking form ───────────────────────────────────────────────────────────
   return (
     <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
@@ -317,6 +507,11 @@ export function OPBookingForm({ hospital }: OPBookingFormProps) {
           <h2 className="font-display font-bold text-xl text-foreground">
             Book OP Appointment
           </h2>
+          {patient && (
+            <span className="ml-auto text-xs text-muted-foreground bg-secondary px-2 py-1 rounded-full">
+              Hi, {patient.name}
+            </span>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -380,7 +575,7 @@ export function OPBookingForm({ hospital }: OPBookingFormProps) {
               value={patientAddress}
               onChange={(e) => setPatientAddress(e.target.value)}
               rows={3}
-              data-ocid="op_booking.address_textarea"
+              data-ocid="op_booking.textarea"
             />
           </div>
 
@@ -406,41 +601,31 @@ export function OPBookingForm({ hospital }: OPBookingFormProps) {
             />
           </div>
 
-          {/* Time Slot */}
-          <div className="space-y-2">
+          {/* Time Slot Visual Grid */}
+          <div className="space-y-2 md:col-span-2">
             <Label className="text-sm font-medium flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5" />
               Time Slot <span className="text-destructive">*</span>
             </Label>
-            {timeSlotsLoading ? (
-              <Skeleton
-                className="h-10 w-full"
-                data-ocid="op_booking.loading_state"
-              />
-            ) : (
-              <Select
-                value={timeSlot}
-                onValueChange={setTimeSlot}
+            <div className="p-4 rounded-xl border border-border bg-secondary/20">
+              <TimeSlotGrid
+                slots={timeSlots}
+                selectedSlot={timeSlot}
+                onSelect={setTimeSlot}
                 disabled={!date}
-              >
-                <SelectTrigger data-ocid="op_booking.select">
-                  <SelectValue placeholder="Choose a time slot" />
-                </SelectTrigger>
-                <SelectContent>
-                  {(timeSlots ?? []).length === 0 ? (
-                    <SelectItem value="_none" disabled>
-                      No slots available for this date
-                    </SelectItem>
-                  ) : (
-                    (timeSlots ?? []).map((slot) => (
-                      <SelectItem key={slot} value={slot}>
-                        {slot}
-                      </SelectItem>
-                    ))
-                  )}
-                </SelectContent>
-              </Select>
-            )}
+                isLoading={timeSlotsLoading}
+              />
+              {timeSlot && (
+                <motion.p
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="text-xs text-primary font-medium mt-3 flex items-center gap-1.5"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Selected: <strong>{timeSlot}</strong>
+                </motion.p>
+              )}
+            </div>
           </div>
 
           {/* Reason for Visit */}
@@ -490,13 +675,7 @@ export function OPBookingForm({ hospital }: OPBookingFormProps) {
         {/* Submit */}
         <Button
           onClick={() => void handleSubmit()}
-          disabled={
-            createBooking.isPending ||
-            !timeSlot ||
-            !patientName.trim() ||
-            !patientPhone.trim() ||
-            !patientAddress.trim()
-          }
+          disabled={createBooking.isPending}
           data-ocid="op_booking.submit_button"
           className="w-full mt-5 gradient-card-teal text-white border-0 hover:opacity-90 font-semibold text-base h-12 transition-opacity"
         >
@@ -505,6 +684,8 @@ export function OPBookingForm({ hospital }: OPBookingFormProps) {
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               Confirming...
             </>
+          ) : !isAuthenticated && !patient ? (
+            "Register & Confirm"
           ) : (
             `Confirm & Pay ₹${Number(hospital.opFee).toLocaleString("en-IN")}`
           )}

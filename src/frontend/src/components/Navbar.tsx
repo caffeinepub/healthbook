@@ -1,13 +1,28 @@
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Activity, Menu, X } from "lucide-react";
+import { Activity, ChevronDown, LogOut, Menu, User, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
+import { usePatient } from "../context/PatientContext";
 import { useInternetIdentity } from "../hooks/useInternetIdentity";
 
 export function Navbar() {
-  const { identity, login, clear, isLoggingIn, isInitializing } =
-    useInternetIdentity();
+  const {
+    identity,
+    login,
+    clear: clearII,
+    isLoggingIn,
+    isInitializing,
+  } = useInternetIdentity();
+  const { patient, clearPatient, openRegisterModal } = usePatient();
   const isAuthenticated = !!identity;
   const routerState = useRouterState();
   const currentPath = routerState.location.pathname;
@@ -40,6 +55,20 @@ export function Navbar() {
     },
   ];
 
+  const handleLogout = () => {
+    clearII();
+    clearPatient();
+  };
+
+  const initials = patient?.name
+    ? patient.name
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2)
+    : "?";
+
   return (
     <header className="sticky top-0 z-50 w-full bg-card/95 backdrop-blur-md border-b border-border shadow-sm">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
@@ -71,30 +100,99 @@ export function Navbar() {
           ))}
         </nav>
 
-        {/* Auth Button */}
+        {/* Auth Controls — Desktop */}
         <div className="hidden md:flex items-center gap-3">
           {isInitializing ? (
             <div className="h-9 w-24 rounded-md bg-muted animate-pulse" />
+          ) : patient ? (
+            // Patient is registered via OTP
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-border bg-secondary/50 hover:bg-secondary transition-colors text-sm"
+                  data-ocid="nav.toggle"
+                >
+                  <Avatar className="h-6 w-6">
+                    <AvatarFallback className="bg-primary text-primary-foreground text-xs font-bold">
+                      {initials}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="font-medium text-foreground max-w-24 truncate">
+                    {patient.name.split(" ")[0]}
+                  </span>
+                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="w-52"
+                data-ocid="nav.dropdown_menu"
+              >
+                <div className="px-3 py-2 border-b border-border">
+                  <p className="font-semibold text-sm text-foreground">
+                    {patient.name}
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {patient.contact}
+                  </p>
+                </div>
+                {isAuthenticated && (
+                  <DropdownMenuItem asChild>
+                    <Link
+                      to="/my-bookings"
+                      className="cursor-pointer"
+                      data-ocid="nav.bookings_link"
+                    >
+                      <User className="h-4 w-4 mr-2" />
+                      My Bookings
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={handleLogout}
+                  className="text-destructive cursor-pointer focus:text-destructive"
+                  data-ocid="nav.logout_button"
+                >
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Logout
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : isAuthenticated ? (
+            // II authenticated but no OTP registration
             <Button
               variant="outline"
               size="sm"
-              onClick={clear}
+              onClick={clearII}
               data-ocid="nav.logout_button"
               className="border-border text-foreground hover:bg-destructive hover:text-white hover:border-destructive transition-all"
             >
               Logout
             </Button>
           ) : (
-            <Button
-              size="sm"
-              onClick={login}
-              disabled={isLoggingIn}
-              data-ocid="nav.login_button"
-              className="gradient-accent text-white border-0 hover:opacity-90 transition-opacity"
-            >
-              {isLoggingIn ? "Logging in..." : "Login"}
-            </Button>
+            // Not registered at all
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={openRegisterModal}
+                data-ocid="nav.open_modal_button"
+                className="border-primary text-primary hover:bg-primary hover:text-white"
+              >
+                Register / Login
+              </Button>
+              <Button
+                size="sm"
+                onClick={login}
+                disabled={isLoggingIn}
+                data-ocid="nav.login_button"
+                className="gradient-accent text-white border-0 hover:opacity-90 transition-opacity"
+              >
+                {isLoggingIn ? "Logging in..." : "II Login"}
+              </Button>
+            </div>
           )}
         </div>
 
@@ -134,13 +232,42 @@ export function Navbar() {
                 {link.label}
               </Link>
             ))}
-            <div className="pt-2 border-t border-border">
-              {isAuthenticated ? (
+            <div className="pt-2 border-t border-border space-y-2">
+              {patient ? (
+                <>
+                  <div className="flex items-center gap-2 py-1">
+                    <Avatar className="h-7 w-7">
+                      <AvatarFallback className="bg-primary text-primary-foreground text-xs font-bold">
+                        {initials}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="text-sm font-semibold">{patient.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {patient.contact}
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      handleLogout();
+                      setMenuOpen(false);
+                    }}
+                    data-ocid="nav.logout_button"
+                    className="w-full text-destructive border-destructive hover:bg-destructive hover:text-white"
+                  >
+                    <LogOut className="h-4 w-4 mr-2" />
+                    Logout
+                  </Button>
+                </>
+              ) : isAuthenticated ? (
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    clear();
+                    clearII();
                     setMenuOpen(false);
                   }}
                   data-ocid="nav.logout_button"
@@ -149,18 +276,32 @@ export function Navbar() {
                   Logout
                 </Button>
               ) : (
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    login();
-                    setMenuOpen(false);
-                  }}
-                  disabled={isLoggingIn}
-                  data-ocid="nav.login_button"
-                  className="w-full gradient-accent text-white border-0"
-                >
-                  {isLoggingIn ? "Logging in..." : "Login"}
-                </Button>
+                <>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      openRegisterModal();
+                      setMenuOpen(false);
+                    }}
+                    data-ocid="nav.open_modal_button"
+                    className="w-full gradient-card-teal text-white border-0"
+                  >
+                    Register / Login
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      login();
+                      setMenuOpen(false);
+                    }}
+                    disabled={isLoggingIn}
+                    data-ocid="nav.login_button"
+                    className="w-full"
+                  >
+                    {isLoggingIn ? "Logging in..." : "II Login"}
+                  </Button>
+                </>
               )}
             </div>
           </motion.div>
