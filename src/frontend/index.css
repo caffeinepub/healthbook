@@ -1,0 +1,140 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: "Cabinet Grotesk";
+  src: url("/assets/fonts/CabinetGrotesk-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Satoshi";
+  src: url("/assets/fonts/Satoshi-Variable.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+@layer base {
+  :root {
+    --radius: 0.75rem;
+
+    /* HealthBook: Deep Teal + Warm Coral palette */
+    --background: 0.97 0.005 85;
+    --foreground: 0.18 0.03 240;
+
+    --card: 1 0 0;
+    --card-foreground: 0.18 0.03 240;
+
+    --popover: 1 0 0;
+    --popover-foreground: 0.18 0.03 240;
+
+    /* Primary: Deep Teal */
+    --primary: 0.38 0.1 195;
+    --primary-foreground: 0.98 0 0;
+
+    /* Secondary: Soft Teal */
+    --secondary: 0.92 0.04 195;
+    --secondary-foreground: 0.3 0.08 195;
+
+    --muted: 0.94 0.01 220;
+    --muted-foreground: 0.52 0.02 220;
+
+    /* Accent: Warm Coral */
+    --accent: 0.65 0.2 30;
+    --accent-foreground: 0.98 0 0;
+
+    --destructive: 0.55 0.22 27;
+    --destructive-foreground: 0.98 0 0;
+
+    --border: 0.88 0.01 220;
+    --input: 0.90 0.01 220;
+    --ring: 0.38 0.1 195;
+
+    --chart-1: 0.38 0.1 195;
+    --chart-2: 0.65 0.2 30;
+    --chart-3: 0.55 0.14 145;
+    --chart-4: 0.75 0.15 60;
+    --chart-5: 0.48 0.18 270;
+
+    --sidebar: 0.18 0.05 195;
+    --sidebar-foreground: 0.95 0 0;
+    --sidebar-primary: 0.65 0.2 30;
+    --sidebar-primary-foreground: 0.98 0 0;
+    --sidebar-accent: 0.28 0.08 195;
+    --sidebar-accent-foreground: 0.95 0 0;
+    --sidebar-border: 0.28 0.05 195;
+    --sidebar-ring: 0.65 0.2 30;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: "Satoshi", sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Cabinet Grotesk", sans-serif;
+    letter-spacing: -0.02em;
+  }
+}
+
+@layer utilities {
+  .gradient-hero {
+    background: linear-gradient(
+      135deg,
+      oklch(0.18 0.06 195) 0%,
+      oklch(0.28 0.1 210) 50%,
+      oklch(0.22 0.08 225) 100%
+    );
+  }
+
+  .gradient-card-teal {
+    background: linear-gradient(
+      135deg,
+      oklch(0.42 0.12 195) 0%,
+      oklch(0.35 0.1 205) 100%
+    );
+  }
+
+  .gradient-accent {
+    background: linear-gradient(
+      135deg,
+      oklch(0.65 0.2 30) 0%,
+      oklch(0.58 0.22 20) 100%
+    );
+  }
+
+  .text-gradient-teal {
+    background: linear-gradient(
+      90deg,
+      oklch(0.55 0.15 195),
+      oklch(0.65 0.2 30)
+    );
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .noise-overlay::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    border-radius: inherit;
+  }
+
+  .card-hover {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px -8px oklch(0.18 0.08 195 / 0.15);
+  }
+}
